@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menu - Scan2Order</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="/" class="brand-logo">🍔 Scan2Order</a>
+        <div class="nav-links" id="nav-auth-section">
+            <!-- Dynamic Auth Links -->
+            <a href="/login" class="btn btn-outline btn-sm">Sign In</a>
+            <a href="/register" class="btn btn-primary btn-sm">Sign Up</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>Restaurant Menu</h1>
+            <p>Select your favorite dishes and place your order directly from your table</p>
+        </div>
+
+        <div class="menu-container">
+            <div class="card">
+                <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=500&q=80" alt="Burger">
+                <h3>Delicious Burger</h3>
+                <p class="price">₹120</p>
+                <button class="btn btn-primary" onclick="addToCart('Burger', 120)">Add To Cart</button>
+            </div>
+
+            <div class="card">
+                <img src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=500&q=80" alt="Pizza">
+                <h3>Cheese Pizza</h3>
+                <p class="price">₹250</p>
+                <button class="btn btn-primary" onclick="addToCart('Pizza', 250)">Add To Cart</button>
+            </div>
+
+            <div class="card">
+                <img src="https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=500&q=80" alt="Pasta">
+                <h3>Italian Pasta</h3>
+                <p class="price">₹180</p>
+                <button class="btn btn-primary" onclick="addToCart('Pasta', 180)">Add To Cart</button>
+            </div>
+
+            <div class="card">
+                <img src="https://images.unsplash.com/photo-1576107232684-1279f390859f?auto=format&fit=crop&w=500&q=80" alt="Fries">
+                <h3>Crispy Fries</h3>
+                <p class="price">₹90</p>
+                <button class="btn btn-primary" onclick="addToCart('Crispy Fries', 90)">Add To Cart</button>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 40px;">
+            <a href="/cart" class="btn btn-secondary" style="padding: 14px 28px; font-size: 1.1rem;">
+                🛒 View Cart (<span id="cart-count">0</span>)
+            </a>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/cart.js') }}"></script>
+    <script type="module">
+        import { subscribeAuth, logoutUser } from "{{ url_for('static', filename='js/firebase-config.js') }}";
+
+        const navAuthSection = document.getElementById('nav-auth-section');
+
+        subscribeAuth((user) => {
+            if (user) {
+                const displayName = user.displayName || user.email.split('@')[0];
+                navAuthSection.innerHTML = `
+                    <span class="user-badge">👤 ${displayName}</span>
+                    <a href="/cart" class="btn btn-outline btn-sm">Cart</a>
+                    <a href="/dashboard" class="btn btn-outline btn-sm">Dashboard</a>
+                    <button id="logout-btn" class="btn btn-primary btn-sm">Sign Out</button>
+                `;
+                document.getElementById('logout-btn').addEventListener('click', async () => {
+                    await logoutUser();
+                    window.location.reload();
+                });
+            } else {
+                navAuthSection.innerHTML = `
+                    <a href="/login" class="btn btn-outline btn-sm">Sign In</a>
+                    <a href="/register" class="btn btn-primary btn-sm">Sign Up</a>
+                    <a href="/dashboard" class="btn btn-outline btn-sm">Dashboard</a>
+                `;
+            }
+        });
+
+        // Update cart badge count
+        function updateCartBadge() {
+            const cart = JSON.parse(localStorage.getItem('cart')) || [];
+            const count = cart.reduce((total, item) => total + item.quantity, 0);
+            const badge = document.getElementById('cart-count');
+            if (badge) badge.textContent = count;
+        }
+
+        updateCartBadge();
+        window.addEventListener('storage', updateCartBadge);
+        // Custom hook for cart update
+        const originalAddToCart = window.addToCart;
+        window.addToCart = function(name, price) {
+            originalAddToCart(name, price);
+            updateCartBadge();
+        };
+    </script>
+</body>
+</html>

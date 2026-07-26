@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Confirmation - Scan2Order</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="/" class="brand-logo">🍔 Scan2Order</a>
+        <div class="nav-links">
+            <a href="/" class="btn btn-primary btn-sm">Back to Menu</a>
+        </div>
+    </nav>
+
+    <div class="container" style="max-width: 650px;">
+        <div class="auth-box" style="max-width: 100%; text-align: center;">
+            <div style="font-size: 3.5rem; margin-bottom: 10px;">✅</div>
+            <h2>Order Placed Successfully!</h2>
+            <p style="color: var(--gray); margin-bottom: 20px;">Your order has been recorded in our Firebase Firestore Database.</p>
+
+            <div id="loading" style="padding: 20px; font-weight: 500;">Fetching live order details...</div>
+
+            <div id="order-content" style="display: none; text-align: left; background: #f8f9fa; padding: 20px; border-radius: 12px; margin-top: 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #ddd; padding-bottom: 10px;">
+                    <div>
+                        <strong>Order ID:</strong> <span id="order-id-display" style="font-family: monospace; font-size: 0.95rem;"></span>
+                    </div>
+                    <div id="status-badge" class="badge badge-pending">Pending</div>
+                </div>
+
+                <p style="margin-bottom: 8px;"><strong>Table Number:</strong> <span id="table-display"></span></p>
+                <p style="margin-bottom: 8px;"><strong>Customer:</strong> <span id="customer-display"></span></p>
+                
+                <h4 style="margin-top: 15px; margin-bottom: 10px;">Items Ordered:</h4>
+                <ul id="items-list" style="padding-left: 20px; margin-bottom: 15px; color: var(--dark);"></ul>
+
+                <div style="display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 700; border-top: 1px solid #ddd; padding-top: 10px;">
+                    <span>Total Amount Paid/Due:</span>
+                    <span id="total-display" style="color: var(--primary);"></span>
+                </div>
+            </div>
+
+            <div style="margin-top: 30px;">
+                <a href="/" class="btn btn-outline btn-block">Order More Food</a>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { listenToOrder } from "{{ url_for('static', filename='js/firebase-config.js') }}";
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const orderId = urlParams.get('orderId');
+
+        const loadingDiv = document.getElementById('loading');
+        const orderContent = document.getElementById('order-content');
+
+        if (!orderId) {
+            loadingDiv.textContent = "No Order ID provided in URL.";
+        } else {
+            // Listen in real-time to Firestore order document changes
+            listenToOrder(orderId, (orderData) => {
+                if (!orderData) {
+                    loadingDiv.textContent = "Order not found in Firestore database.";
+                    orderContent.style.display = "none";
+                    return;
+                }
+
+                loadingDiv.style.display = "none";
+                orderContent.style.display = "block";
+
+                document.getElementById('order-id-display').textContent = orderData.id;
+                document.getElementById('table-display').textContent = `Table ${orderData.tableNumber || '1'}`;
+                document.getElementById('customer-display').textContent = orderData.userName || orderData.userEmail || 'Guest';
+                document.getElementById('total-display').textContent = `₹${orderData.totalAmount || 0}`;
+
+                // Status Badge
+                const statusBadge = document.getElementById('status-badge');
+                statusBadge.textContent = orderData.status || 'Pending';
+                statusBadge.className = `badge badge-${(orderData.status || 'pending').toLowerCase().replace(' ', '')}`;
+
+                // Items list
+                const itemsList = document.getElementById('items-list');
+                itemsList.innerHTML = '';
+                if (orderData.items && Array.isArray(orderData.items)) {
+                    orderData.items.forEach(item => {
+                        const li = document.createElement('li');
+                        li.textContent = `${item.name} x ${item.quantity} - ₹${item.price * item.quantity}`;
+                        itemsList.appendChild(li);
+                    });
+                }
+            });
+        }
+    </script>
+</body>
+</html>
